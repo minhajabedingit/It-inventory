@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TFL IT Inventory</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; color: #333; }
+
+  header {
+    background: linear-gradient(135deg, #c8102e, #a00d24);
+    color: white;
+    padding: 20px 30px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  header h1 { font-size: 22px; font-weight: 700; }
+  header p { font-size: 13px; opacity: 0.85; }
+
+  .search-bar {
+    background: white;
+    padding: 20px 30px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .search-bar input {
+    flex: 1;
+    min-width: 200px;
+    padding: 10px 16px;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-bar input:focus { border-color: #c8102e; }
+  .search-bar select {
+    padding: 10px 14px;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    cursor: pointer;
+    background: white;
+  }
+  .search-bar select:focus { border-color: #c8102e; }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    padding: 16px 30px 0;
+    border-bottom: 2px solid #ddd;
+    background: white;
+  }
+  .tab {
+    padding: 10px 20px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: #666;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.2s;
+  }
+  .tab.active { color: #c8102e; border-bottom-color: #c8102e; }
+  .tab:hover { color: #c8102e; }
+
+  .content { padding: 24px 30px; }
+
+  .stats {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .stat-card {
+    background: white;
+    border-radius: 10px;
+    padding: 16px 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    text-align: center;
+    min-width: 120px;
+  }
+  .stat-card .num { font-size: 28px; font-weight: 700; color: #c8102e; }
+  .stat-card .label { font-size: 12px; color: #888; margin-top: 4px; }
+
+  table {
+    width: 100%;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    border-collapse: collapse;
+    overflow: hidden;
+  }
+  thead tr { background: #c8102e; color: white; }
+  th { padding: 13px 16px; text-align: left; font-size: 13px; font-weight: 600; }
+  td { padding: 11px 16px; font-size: 13px; border-bottom: 1px solid #f0f0f0; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #fff5f5; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-yes { background: #e6f9ee; color: #1a8a3e; }
+  .badge-no { background: #ffeaea; color: #c8102e; }
+  .badge-na { background: #f0f0f0; color: #888; }
+
+  .brand-kfc { color: #c8102e; font-weight: 700; }
+  .brand-ph { color: #006491; font-weight: 700; }
+
+  .no-result {
+    text-align: center;
+    padding: 50px;
+    color: #aaa;
+    font-size: 15px;
+  }
+
+  .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #555;
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #f0f0f0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🍗 TFL IT Inventory</h1>
+    <p>KFC & Pizza Hut Branch IT Information</p>
+  </div>
+</header>
+
+<div class="search-bar">
+  <input type="text" id="searchInput" placeholder="🔍 Search branch name..." oninput="filterData()">
+  <select id="brandFilter" onchange="filterData()">
+    <option value="all">All Brands</option>
+    <option value="kfc">KFC Only</option>
+    <option value="ph">Pizza Hut Only</option>
+  </select>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('manager')">Manager PC</button>
+  <button class="tab" onclick="showTab('backup')">Backup Check</button>
+  <button class="tab" onclick="showTab('network')">Phone & IP</button>
+</div>
+
+<div class="content">
+
+  <!-- STATS -->
+  <div class="stats" id="statsArea"></div>
+
+  <!-- MANAGER PC TAB -->
+  <div id="tab-manager">
+    <div class="section-title">KFC Manager PC</div>
+    <table id="kfcMgrTable">
+      <thead><tr><th>Branch Name</th><th>AnyDesk ID</th><th>Win 10</th><th>RAM (GB)</th><th>SSD</th></tr></thead>
+      <tbody id="kfcMgrBody"></tbody>
+    </table>
+    <br>
+    <div class="section-title">Pizza Hut Manager PC</div>
+    <table id="phMgrTable">
+      <thead><tr><th>Branch Name</th><th>AnyDesk ID</th><th>Win 10</th><th>RAM (GB)</th><th>SSD</th></tr></thead>
+      <tbody id="phMgrBody"></tbody>
+    </table>
+  </div>
+
+  <!-- BACKUP TAB -->
+  <div id="tab-backup" style="display:none">
+    <table id="backupTable">
+      <thead><tr><th>Day</th><th>Branch Name</th><th>Backup</th><th>AnyDesk Name</th></tr></thead>
+      <tbody id="backupBody"></tbody>
+    </table>
+  </div>
+
+  <!-- NETWORK TAB -->
+  <div id="tab-network" style="display:none">
+    <table id="networkTable">
+      <thead><tr><th>#</th><th>Brand</th><th>Restaurant</th><th>IP Address</th><th>Phone Number</th></tr></thead>
+      <tbody id="networkBody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+// ============ DATA ============
+const kfcMgr = [
+  ["kfc adabar","1634904175","y","4",""],
+  ["kfc Badda","248629877","No","8",""],
+  ["kfc Baily Road","1261807325","No","4","No"],
+  ["kfc Banani","680370942","y","",""],
+  ["kfc Banasree","1898740979","y","",""],
+  ["kfc Basabo","kfcbshmgr@ad","y","",""],
+  ["Kfc Bhatara","1064153022","y","",""],
+  ["Kfc Bogura","1508353354","y","",""],
+  ["kfc ctg","352016025","No","4","No"],
+  ["kfc cos'x","62187457","No","4",""],
+  ["kfc dhanmondi 5","314145108","No","4","No"],
+  ["kfc dhanmondi","217481584","No","6",""],
+  ["kfc Dhan 13","kfcdhan13mgr@ad","y","",""],
+  ["kfc elephant road","1553723723","y","",""],
+  ["kfc gazipur","455282491","no","8",""],
+  ["kfc green road","196739993","no","8",""],
+  ["kfc gulshan","218713456","Yes","",""],
+  ["kfc jamuna","585819784","No","8",""],
+  ["kfc jasim uddin","1654115016","No","4","No"],
+  ["kfc khilgaon","1121610246","Y","4",""],
+  ["kfc khulna","167226396","y","",""],
+  ["KFC Kachuket","1185732257","Y","",""],
+  ["kfc lalbugh","1897822184","y","",""],
+  ["kfc mirpur 12","1458089781","y","4",""],
+  ["kfc mirpur 6","383436857","","",""],
+  ["kfc narayanganj","519513427","y","",""],
+  ["kfc paltan","271603224","","",""],
+  ["kfc panthapath","120613602","y","",""],
+  ["kfc RM center","1943765808","y","",""],
+  ["kfc savar","1083842681","y","",""],
+  ["kfc sony","1390408183","y","",""],
+  ["kfc spara","925514999","y","",""],
+  ["kfc Tajmahol","1385205009","y","",""],
+  ["kfc uttara","1136053919","y","",""],
+  ["KFC Utr -14","157086232","y","",""],
+  ["kfc uttara 6","235919041","No","8",""],
+  ["kfc wari","469279473","yes","6","No"],
+  ["kfc mymonshing","1374185022","y","",""],
+  ["Kfc Mogbazar","1745488875","y","",""],
+  ["KFC Barishal","1335450212","y","",""],
+  ["KFC Ban 11","1590424503","y","",""],
+  ["KFC Rajshahi","1586824811","y","",""],
+  ["KFC Cumilla","1148355551","y","",""],
+  ["KFC Jamal Khan","1284403839","y","",""],
+  ["KFC Bali Arcade","1594768677","y","",""],
+  ["KFC CT point","1448676694","y","",""],
+  ["KFC ECB","","y","",""],
+];
+
+const phMgr = [
+  ["ph baily road","749555719","","",""],
+  ["ph ctg","1558198026","y","",""],
+  ["ph dhanmondi","1231708447","y","",""],
+  ["ph gulshan","","","",""],
+  ["ph jamuna","1676146743","yes","",""],
+  ["ph RM center","1844617187","Yes","",""],
+  ["ph uttara","1995854636","Yes","",""],
+  ["ph adabar","244167416","No","4","Y"],
+  ["ph banani","1187785121","Yes","",""],
+  ["ph banasree","1215012183","yes","",""],
+  ["ph basabo","1486055991","yes","",""],
+  ["ph bhatara","1996367474","","",""],
+  ["ph cox's","1593018282","Yes","",""],
+  ["ph elephant road","1865536969","","",""],
+  ["ph green road","157278133","NO","4 GB","Yes"],
+  ["ph gul 2","","No","4 GB","Yes"],
+  ["ph mirpur","1551854791","y","",""],
+  ["ph savar","1035839789","y","",""],
+  ["ph sony","1996379447","y","",""],
+  ["ph spra","1513417815","NO","4 GB","Yes"],
+  ["ph uttara 6","106650359","NO","4 GB","Yes"],
+  ["ph uttara jasim","827679800","No","4 GB","Yes"],
+  ["ph wari","892249238","y","",""],
+  ["ph Dhan 13","fcddhan13mgr-1@ad","y","",""],
+  ["PH Lalbug","lalbaghmgr@ad","y","",""],
+];
+
+const backupData = [
+  ["Sunday","KFC Adabar","y","kfcadrsrv@ad"],
+  ["Sunday","KFC Badda","y","kfcbddasrv-1@ad"],
+  ["Sunday","KFC Bali Arcade","y","1594768677"],
+  ["Sunday","KFC Baily Road","n","kfcbalsrv-1@ad"],
+  ["Sunday","KFC Banani","y","1930197074"],
+  ["Sunday","KFC Ban 11","y","1730089735"],
+  ["Sunday","KFC Banasree","y","kfcbsnsrv-1@ad"],
+  ["Sunday","KFC Barishal","y","1433243696"],
+  ["Sunday","KFC Basabo","y","kfcbassrv@ad"],
+  ["Sunday","KFC Bhatara","y","1384964582"],
+  ["Sunday","KFC Bogura","y","1824263811"],
+  ["Sunday","KFC ctg","y","1490723533"],
+  ["Sunday","KFC cos'x","y","1211276395"],
+  ["Sunday","KFC Cumilla","y","1477277117"],
+  ["Sunday","KFC Dhanmondi 5","y","kfcdhan5srv@ad"],
+  ["Sunday","KFC Dhanmondi","y","1936302338"],
+  ["Sunday","KFC Dhan 13","y","kfcdhan13srv@ad"],
+  ["Sunday","KFC Elephant road","y","kfcepzsrv@ad"],
+  ["Sunday","KFC Gazipur","y","kfcgazisrv-5@ad"],
+  ["Sunday","KFC Green road","y","kfcgreensrv@ad"],
+  ["Sunday","KFC Gulshan","y","1580405530"],
+  ["Sunday","KFC Jamal Khan","y","255247053"],
+  ["Sunday","KFC jamuna","y","958166431"],
+  ["Sunday","KFC jasim uddin","y","112736695"],
+  ["Sunday","KFC khilgaon","y","kfckhilsrv@ad"],
+  ["Sunday","KFC khulna","y","249170575"],
+  ["Sunday","KFC Kachuket","y","kfckcksrv@ad"],
+  ["Monday","KFC lalbugh","y","kfclalsrv-2@ad"],
+  ["Monday","KFC mirpur 12","y","1296046288"],
+  ["Monday","KFC mirpur 6","y","kfcmir6srv@ad"],
+  ["Monday","KFC Mogbazar","y","1687066900"],
+  ["Monday","KFC mymonshing","y","1327634927"],
+  ["Monday","KFC narayanganj","y","1634996964"],
+  ["Monday","KFC paltan","y","kfcpalsrv-1@ad"],
+  ["Monday","KFC panthapath","y","1978139232"],
+  ["Monday","KFC Rajshahi","y","1704129931"],
+  ["Monday","KFC RM center","y","kfcrmcsrv-1@ad"],
+  ["Monday","KFC savar","y","kfcsavsrv@ad"],
+  ["Monday","KFC sony","y","1703352568"],
+  ["Monday","KFC spara","y","1890504378"],
+  ["Monday","KFC Tajmahol","y","kfctajsrv-2@ad"],
+  ["Monday","KFC uttara","y","kfcutrsrv@ad"],
+  ["Monday","KFC Utr -14","y","1638278506"],
+  ["Monday","KFC wari","","1074200562"],
+  ["Monday","KFC CT point","","1735381013"],
+  ["Monday","KFC ECB","","1006821575"],
+  ["Tuesday","PH Baily Road","y","1102268100"],
+  ["Tuesday","PH CTG","y","610687233"],
+  ["Tuesday","PH Dhanmondi","y","1340334877"],
+  ["Tuesday","PH Jamuna","y","1657919883"],
+  ["Tuesday","PH RM center","y","1347655182"],
+  ["Tuesday","PH Uttara","","1295290576"],
+  ["Tuesday","PH Adabar","y","1525928987"],
+  ["Tuesday","PH Banani","y","fcdbansrv@ad"],
+  ["Tuesday","PH Banasree","y","606302299"],
+  ["Tuesday","PH Basabo","y","fcdbassrv@ad"],
+  ["Tuesday","PH Bhatara","y","1398389240"],
+  ["Tuesday","PH Cox's","y","1389941322"],
+  ["Tuesday","PH Elephant Road","y","1410557981"],
+  ["Tuesday","PH Green Road","y","1267183315"],
+  ["Tuesday","PH Gulshan 2","y","fcdgul2srv@ad"],
+  ["Tuesday","PH Mirpur","y","1939435300"],
+  ["Tuesday","PH Savar","y","397428363"],
+  ["Tuesday","PH Sony","y","1259422735"],
+  ["Tuesday","PH Uttara 6","y","fcdutr6srv@ad"],
+  ["Tuesday","PH Shewrapara","y","fcdsprsrv@ad"],
+  ["Tuesday","PH Uttara Jasim","y","fcdjsmsrv-1@ad"],
+  ["Tuesday","PH Wari","y","597501213"],
+  ["Tuesday","PH Dhanmondi13","y","fcddhan13srv@ad"],
+  ["Tuesday","PH Lalbugh","y","569815307"],
+  ["Wednesday","kfc adabar","","kfcadrsrv@ad"],
+  ["Wednesday","kfc Badda","","kfcbddasrv-1@ad"],
+  ["Wednesday","kfc Baily Road","n","kfcbalsrv-1@ad"],
+  ["Wednesday","kfc Banani","","kfcbansrv-3@ad"],
+  ["Wednesday","kfc Banasree","","kfcbsnsrv-1@ad"],
+  ["Wednesday","kfc Basabo","","kfcbassrv@ad"],
+  ["Wednesday","Kfc Bhatara","","kfcbtrsrv-4@ad"],
+  ["Wednesday","Kfc Bogura","","kfcbgrsrv-1@ad"],
+  ["Wednesday","kfc ctg","","kfcctgsrv-3@ad"],
+  ["Wednesday","kfc cos'x","","kfccoxsrv-6@ad"],
+  ["Wednesday","kfc dhanmondi 5","","kfcdhan5srv@ad"],
+  ["Wednesday","kfc dhanmondi","","kfcdhansrv@ad"],
+  ["Wednesday","kfc elephant road","","kfcepzsrv@ad"],
+  ["Wednesday","kfc gazipur","","kfcgazisrv-5@ad"],
+  ["Wednesday","kfc green road","","kfcgreensrv@ad"],
+  ["Wednesday","kfc gulshan","","1580405530"],
+  ["Wednesday","kfc jamuna","","kfcjfpsrv-2@ad"],
+  ["Wednesday","kfc jasim uddin","","kfcjsmsrv-1@ad"],
+  ["Wednesday","kfc khilgaon","","kfckhilsrv@ad"],
+  ["Wednesday","kfc khulna","","kfckhulnasrv-2@ad"],
+  ["Thursday","kfc lalbugh","y","kfclalsrv-2@ad"],
+  ["Thursday","kfc mirpur 12","y","kfcmir12srv-1@ad"],
+  ["Thursday","kfc mirpur 6","y","kfcmir6srv@ad"],
+  ["Thursday","kfc narayanganj","n","kfcnrgsrv@ad"],
+  ["Thursday","kfc paltan","y","kfcpalsrv-1@ad"],
+  ["Thursday","kfc panthapath","y","kfcpansrv-1@ad"],
+  ["Thursday","kfc RM center","y","kfcrmcsrv-1@ad"],
+  ["Thursday","kfc savar","","kfcsavsrv@ad"],
+  ["Thursday","kfc sony","","1703352568"],
+  ["Thursday","kfc spara","","kfcsparasrv-1@ad"],
+  ["Thursday","kfc taj","","kfctajsrv-2@ad"],
+  ["Thursday","kfc uttara","","kfcutrsrv@ad"],
+  ["Thursday","kfc uttara 6","","kfcutr6srv-1@ad"],
+  ["Thursday","kfc wari","","kfcwarsrv@ad"],
+  ["Thursday","kfc Dhan 13","","kfcdhan13srv@ad"],
+];
+
+const networkData = [
+  ["KFC","KFC GULSHAN","45.251.56.22","09613-666888"],
+  ["KFC","KFC BANANI","45.251.56.232","09613-777222"],
+  ["KFC","KFC DHANMONDI","103.20.55.43","09613-777888"],
+  ["KFC","KFC BAILY ROAD","103.20.55.45","09613-666553"],
+  ["KFC","KFC MIRPUR","103.20.53.110","09613-777444"],
+  ["KFC","KFC BATARA","103.254.87.164","09613-666666"],
+  ["KFC","KFC PALTAN","45.251.58.56","09613-777333"],
+  ["KFC","KFC COX'S","45.251.59.245","09613-888999"],
+  ["KFC","KFC UTTARA","103.20.55.48","09613-777111"],
+  ["KFC","KFC JAMUNA","45.120.38.198","01777-768097"],
+  ["KFC","KFC RMC","103.20.55.40","09613-889911"],
+  ["KFC","KFC PANTHPATH","103.20.55.30","09613-777555"],
+  ["KFC","KFC EASTERN","103.20.55.31","09613-777999"],
+  ["KFC","KFC ADABOR","45.251.56.139","09613-777000"],
+  ["KFC","KFC KHILGAON","103.20.55.29","09613-889944"],
+  ["KFC","KFC SAVAR","103.254.84.249","09613-666333"],
+  ["KFC","KFC WARI","103.254.84.247","09613-666111"],
+  ["KFC","KFC SONY","182.160.113.189","09613-666444"],
+  ["KFC","KFC JASHIMUDDIN","103.254.87.166","09613-666222"],
+  ["KFC","KFC CHATTAGRAM","103.20.52.45","09613-666777"],
+  ["KFC","KFC BOGURA","103.254.87.249","09613-888333"],
+  ["KFC","KFC KHULNA","103.254.87.247","09613-888666"],
+  ["KFC","KFC DHAN 5","103.254.87.129","09613-999444"],
+  ["KFC","KFC MIRPUR 12","45.251.56.88","09613-889955"],
+  ["KFC","KFC NARAYANGANJ","45.251.56.141","09613-889966"],
+  ["KFC","KFC SHEWRAPARA","45.251.56.142","09613-889977"],
+  ["KFC","KFC GREEN ROAD","103.20.55.54","09613-889999"],
+  ["KFC","KFC UTTARA 6","103.20.55.72","09613-992200"],
+  ["KFC","KFC GAZIPUR","103.20.55.79","09613-992222"],
+  ["KFC","KFC BADDA","103.20.55.78","09613-992233"],
+  ["KFC","KFC BANASREE","103.20.55.74","09613-992211"],
+  ["KFC","KFC BASHABO","182.16.156.201","09613-772266"],
+  ["KFC","KFC LALBAGH","45.251.57.125","09613-772277"],
+  ["KFC","KFC TAJMAHAL","182.16.156.88","09613-772288"],
+  ["KFC","KFC DHANMONDI 13","103.20.54.31","09613-992255"],
+  ["KFC","KFC SYLHET","103.20.55.10","09613-885500"],
+  ["KFC","KFC KACHUKHET","103.20.55.9","09613-885511"],
+  ["KFC","KFC Uttora 14","103.20.55.115","09613-885522"],
+  ["KFC","KFC MYM","","09613885533"],
+  ["KFC","KFC mogbazar","45.251.57.212",""],
+  ["KFC","KFC Barishal","103.254.85.58",""],
+  ["KFC","KFC Bannani-11","103.20.53.166",""],
+  ["KFC","KFC Rajshahi","",""],
+  ["KFC","KFC Cumilla","103.254.87.32",""],
+  ["PH","PH GULSHAN","103.254.85.182","09613-888111"],
+  ["PH","PH CHATTAGRAM","103.20.52.47","09613-888222"],
+  ["PH","PH DHANMONDI","103.20.55.44","09613-889933"],
+  ["PH","PH BAILY ROAD","103.20.55.46","06913-888444"],
+  ["PH","PH UTTARA","103.20.55.42","09613-888555"],
+  ["PH","PH JAMUNA","103.19.131.131","01777-768098"],
+  ["PH","PH RMC","103.20.55.41","09613-889922"],
+  ["PH","PHD MIRPUR","103.20.55.37","09613-999999"],
+  ["PH","PHD VATARA","45.251.56.207","09613-999888"],
+  ["PH","PHD BANANI","103.20.55.26","09613-999777"],
+  ["PH","PHD DHANMONDI","182.16.156.103","09613-999666"],
+  ["PH","PHD JASHIM","103.254.84.248","09613-999111"],
+  ["PH","PHD SAVAR","103.254.84.250","09613-999222"],
+  ["PH","PHD WARI","103.254.84.246","09613-999000"],
+  ["PH","PHD SONY","103.20.55.50","09613-999333"],
+  ["PH","PHD COX","45.251.59.178","09613-999555"],
+  ["PH","PHD ADABOR","45.251.56.196","09613-772200"],
+  ["PH","PHD SHEWRAPARA","45.251.56.143","09613-772211"],
+  ["PH","PHD BANASREE","45.251.56.144","09613-772222"],
+  ["PH","PHD GULSHAN 2","103.20.55.27","09613-772233"],
+  ["PH","PHD GREEN ROAD","103.20.55.55","09613-772244"],
+  ["PH","PHD UTTARA 6","103.20.55.73","09613-772255"],
+  ["PH","PHD BASHABO","182.16.156.200","09613-992244"],
+  ["PH","PHD DHANMONDI 13","103.20.54.30","09613-772299"],
+  ["PH","PHP LALBAGH","182.16.157.165","09613-991100"],
+];
+
+// ============ RENDER ============
+let currentTab = 'manager';
+let searchVal = '';
+let brandVal = 'all';
+
+function badge(val) {
+  if (!val) return '<span class="badge badge-na">N/A</span>';
+  const v = val.toString().toLowerCase();
+  if (v === 'y' || v === 'yes') return '<span class="badge badge-yes">✓ Yes</span>';
+  if (v === 'n' || v === 'no') return '<span class="badge badge-no">✗ No</span>';
+  return `<span class="badge badge-na">${val}</span>`;
+}
+
+function backupBadge(val) {
+  if (!val) return '<span class="badge badge-na">Pending</span>';
+  const v = val.toLowerCase();
+  if (v === 'y') return '<span class="badge badge-yes">✓ Done</span>';
+  if (v === 'n') return '<span class="badge badge-no">✗ Pending</span>';
+  return '<span class="badge badge-na">-</span>';
+}
+
+function renderStats() {
+  const statsArea = document.getElementById('statsArea');
+  statsArea.innerHTML = `
+    <div class="stat-card"><div class="num">${kfcMgr.length}</div><div class="label">KFC Branches</div></div>
+    <div class="stat-card"><div class="num">${phMgr.length}</div><div class="label">Pizza Hut Branches</div></div>
+    <div class="stat-card"><div class="num">${backupData.length}</div><div class="label">Backup Entries</div></div>
+    <div class="stat-card"><div class="num">${networkData.length}</div><div class="label">Network Entries</div></div>
+  `;
+}
+
+function renderManagerPC(search, brand) {
+  const kfcBody = document.getElementById('kfcMgrBody');
+  const phBody = document.getElementById('phMgrBody');
+
+  let kfcRows = kfcMgr.filter(r => r[0].toLowerCase().includes(search));
+  let phRows = phMgr.filter(r => r[0].toLowerCase().includes(search));
+
+  if (brand === 'ph') kfcRows = [];
+  if (brand === 'kfc') phRows = [];
+
+  kfcBody.innerHTML = kfcRows.length ? kfcRows.map(r => `
+    <tr>
+      <td class="brand-kfc">${r[0]}</td>
+      <td>${r[1] || '-'}</td>
+      <td>${badge(r[2])}</td>
+      <td>${r[3] || '-'}</td>
+      <td>${badge(r[4])}</td>
+    </tr>`).join('') : '<tr><td colspan="5" class="no-result">No results found</td></tr>';
+
+  phBody.innerHTML = phRows.length ? phRows.map(r => `
+    <tr>
+      <td class="brand-ph">${r[0]}</td>
+      <td>${r[1] || '-'}</td>
+      <td>${badge(r[2])}</td>
+      <td>${r[3] || '-'}</td>
+      <td>${badge(r[4])}</td>
+    </tr>`).join('') : '<tr><td colspan="5" class="no-result">No results found</td></tr>';
+}
+
+function renderBackup(search, brand) {
+  const body = document.getElementById('backupBody');
+  let rows = backupData.filter(r => r[1].toLowerCase().includes(search));
+  if (brand === 'kfc') rows = rows.filter(r => r[1].toLowerCase().includes('kfc'));
+  if (brand === 'ph') rows = rows.filter(r => r[1].toLowerCase().startsWith('ph'));
+
+  body.innerHTML = rows.length ? rows.map(r => `
+    <tr>
+      <td><strong>${r[0]}</strong></td>
+      <td>${r[1].toLowerCase().startsWith('ph') ? `<span class="brand-ph">${r[1]}</span>` : `<span class="brand-kfc">${r[1]}</span>`}</td>
+      <td>${backupBadge(r[2])}</td>
+      <td>${r[3] || '-'}</td>
+    </tr>`).join('') : '<tr><td colspan="4" class="no-result">No results found</td></tr>';
+}
+
+function renderNetwork(search, brand) {
+  const body = document.getElementById('networkBody');
+  let rows = networkData.filter(r => r[1].toLowerCase().includes(search));
+  if (brand === 'kfc') rows = rows.filter(r => r[0] === 'KFC');
+  if (brand === 'ph') rows = rows.filter(r => r[0] === 'PH');
+
+  body.innerHTML = rows.length ? rows.map((r, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td>${r[0] === 'KFC' ? '<span class="brand-kfc">KFC</span>' : '<span class="brand-ph">Pizza Hut</span>'}</td>
+      <td>${r[1]}</td>
+      <td>${r[2] || '-'}</td>
+      <td>${r[3] || '-'}</td>
+    </tr>`).join('') : '<tr><td colspan="5" class="no-result">No results found</td></tr>';
+}
+
+function filterData() {
+  searchVal = document.getElementById('searchInput').value.toLowerCase();
+  brandVal = document.getElementById('brandFilter').value;
+  renderManagerPC(searchVal, brandVal);
+  renderBackup(searchVal, brandVal);
+  renderNetwork(searchVal, brandVal);
+}
+
+function showTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-manager').style.display = tab === 'manager' ? '' : 'none';
+  document.getElementById('tab-backup').style.display = tab === 'backup' ? '' : 'none';
+  document.getElementById('tab-network').style.display = tab === 'network' ? '' : 'none';
+}
+
+// Init
+renderStats();
+filterData();
+</script>
+</body>
+</html>
